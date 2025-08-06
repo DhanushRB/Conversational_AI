@@ -1,0 +1,6 @@
+Flask
+flask-cors
+pygame
+speechrecognition
+edge-tts
+requests

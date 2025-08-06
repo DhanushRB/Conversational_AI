@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Voice Assistant</title>
+  <style>
+    body {
+      background: #111;
+      color: white;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      padding-top: 10%;
+    }
+
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+      margin: 10px;
+      background: #79b8eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0072e6;
+    }
+
+    .wave {
+      display: none;
+      margin-top: 30px;
+    }
+
+    .bar {
+      width: 8px;
+      height: 20px;
+      margin: 0 4px;
+      display: inline-block;
+      background: #0ff;
+      animation: wave 1s infinite ease-in-out;
+    }
+
+    .bar:nth-child(2) { animation-delay: 0.1s; }
+    .bar:nth-child(3) { animation-delay: 0.2s; }
+    .bar:nth-child(4) { animation-delay: 0.3s; }
+    .bar:nth-child(5) { animation-delay: 0.4s; }
+
+    @keyframes wave {
+      0%, 100% { height: 20px; }
+      50% { height: 60px; }
+    }
+
+    #chat-box {
+      margin-top: 40px;
+      width: 60%;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+      background: #222;
+      padding: 20px;
+      border-radius: 10px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .msg {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 6px;
+      background: #333;
+    }
+
+    .user { color: #0af; }
+    .ai { color: #0f0; }
+  </style>
+</head>
+<body>
+  <h1>🎙️ AI Voice Assistant</h1>
+  <button onclick="startListening()">Start Listening</button>
+
+  <div id="wave" class="wave">
+    <div class="bar"></div>
+    <div class="bar"></div>
+    <div class="bar"></div>
+    <div class="bar"></div>
+    <div class="bar"></div>
+  </div>
+
+  <div id="chat-box"></div>
+
+  <script>
+    const wave = document.getElementById("wave");
+    const chatBox = document.getElementById("chat-box");
+
+    async function startListening() {
+      const res = await fetch("http://localhost:5000/start-listening", { method: "POST" });
+      if (res.ok) {
+        const stream = new EventSource("http://localhost:5000/events");
+
+
+          let lastAssistantMessage = "";
+
+          stream.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+
+            // Handle wave animation
+            if (data.role === "status") {
+              wave.style.display = data.content === "ai_speaking" ? "block" : "none";
+              return;
+            }
+
+            // Add user message
+            if (data.role === "user") {
+              const div = document.createElement("div");
+              div.className = "msg user";
+              div.innerText = "🗣️ You: " + data.content;
+              chatBox.appendChild(div);
+            }
+
+            // Add AI message (only if new)
+            if (data.role === "assistant") {
+              if (data.content !== lastAssistantMessage) {
+                lastAssistantMessage = data.content;
+                const div = document.createElement("div");
+                div.className = "msg ai";
+                div.innerText = "🤖 AI: " + data.content;
+                chatBox.appendChild(div);
+              }
+
+              if (data.content.toLowerCase().includes("i am quiet now")) {
+                wave.style.display = "none";
+                stream.close();
+              }
+            }
+
+            // Always scroll to bottom
+            chatBox.scrollTop = chatBox.scrollHeight;
+          };
+
+
+        // stream.onmessage = (event) => {
+        //   const data = JSON.parse(event.data);
+
+        //   // Show or hide wave animation
+        //   if (data.role === "status") {
+        //     wave.style.display = data.content === "ai_speaking" ? "block" : "none";
+        //     return;
+        //   }
+
+        //   // User message
+        //   if (data.role === "user") {
+        //     const userDiv = document.createElement("div");
+        //     userDiv.className = "msg user";
+        //     userDiv.textContent = "🗣️ You: " + data.content;
+        //     chatBox.appendChild(userDiv);
+        //   }
+
+        //   // AI message
+        //   if (data.role === "assistant") {
+        //     const aiDiv = document.createElement("div");
+        //     aiDiv.className = "msg ai";
+        //     aiDiv.textContent = "🤖 AI: " + data.content;
+        //     chatBox.appendChild(aiDiv);
+
+        //     // If AI says it's shutting down, hide wave and stop updates
+        //     if (data.content.toLowerCase().includes("i am quiet now")) {
+        //       wave.style.display = "none";
+        //       stream.close();
+        //     }
+        //   }
+
+        //   // Scroll chat to bottom
+        //   chatBox.scrollTop = chatBox.scrollHeight;
+        // };
+      } else {
+        alert("❌ Could not start AI listener.");
+      }
+    }
+  </script>
+</body>
+</html>
+
+
+
+
+
